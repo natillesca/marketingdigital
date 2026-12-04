@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script>
+/* Tema: la elección guardada del visitante o, si no hay, la de su equipo */
+(function(){var t;try{t=localStorage.getItem("tema")}catch(e){}
+if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
+document.documentElement.setAttribute("data-theme",t)})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
@@ -59,7 +65,7 @@ h1 em,h2 em,.say em,.mq em{font-family:"Fraunces",Georgia,serif;font-style:itali
 @media (max-width:960px){.top .btn{display:none}}
 @media (max-width:760px){.top .bar{flex-wrap:wrap;padding-top:6px;padding-bottom:4px}.links{order:3;width:calc(100% + 16px);margin:0 -8px;overflow-x:auto;scrollbar-width:none}.links::-webkit-scrollbar{display:none}.links a{padding:6px 10px}}
 .sw{background:none;border:0;padding:2px 4px;cursor:pointer;color:var(--ink);font:inherit;line-height:0;border-radius:6px}
-.sw svg{width:24px;height:auto;display:block;transition:transform .25s}
+.sw svg{width:42px;height:auto;display:block;transition:transform .25s}
 .sw:hover svg{transform:rotate(-5deg) scale(1.06)}
 .lv{transform-origin:54px 63px;transform:scaleY(var(--flip));transition:transform .45s cubic-bezier(.3,1.7,.5,1)}
 
@@ -443,17 +449,21 @@ body,.hero,.band,.svs{transition:background-color .5s,color .5s}
 var r=document.documentElement,reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,b=document.getElementById("sw"),c=document.getElementById("cap"),top=document.querySelector(".top"),prog=document.querySelector(".prog");
 var $$=function(s,p){return [].slice.call((p||document).querySelectorAll(s))};
 
-/* Interruptor día / noche (noche por defecto) */
+/* Interruptor día / noche (recuerda la elección del visitante) */
 function night(){return r.getAttribute("data-theme")!=="light"}
-function sync(){var n=night();b.setAttribute("aria-pressed",String(n));b.setAttribute("aria-label",n?"Cambiar a modo día":"Cambiar a modo noche");c.textContent=n?"Día":"Noche"}
+var meta=document.querySelector('meta[name="theme-color"]');
+function sync(){var n=night();meta.setAttribute("content",n?"#14224A":"#F6EBD3");b.setAttribute("aria-pressed",String(n));b.setAttribute("aria-label",n?"Cambiar a modo día":"Cambiar a modo noche");c.textContent=n?"Día":"Noche"}
 b.addEventListener("click",function(){
   var next=night()?"light":"dark",apply=function(){r.setAttribute("data-theme",next);sync()};
+  try{localStorage.setItem("tema",next)}catch(e){}
   if(reduce||!document.startViewTransition){apply();return}
   var k=b.getBoundingClientRect(),x=k.left+k.width/2,y=k.top+k.height/2,rad=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
   var t=document.startViewTransition(apply);
   t.ready.then(function(){r.animate({clipPath:["circle(0px at "+x+"px "+y+"px)","circle("+rad+"px at "+x+"px "+y+"px)"]},{duration:800,easing:"cubic-bezier(.6,0,.2,1)",pseudoElement:"::view-transition-new(root)"})}).catch(function(){});
 });
 sync();
+/* Si el visitante no ha elegido, sigue los cambios de su equipo */
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(e){var t;try{t=localStorage.getItem("tema")}catch(x){}if(t)return;r.setAttribute("data-theme",e.matches?"dark":"light");sync()});
 
 /* Años de experiencia: se calculan solos desde 2013 */
 var yrs=document.getElementById("yrs"),yv=Math.max(13,new Date().getFullYear()-2013);yrs.dataset.to=yv;yrs.textContent=yv;
